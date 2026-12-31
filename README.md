@@ -29,31 +29,43 @@ Whenever a video has an eligible source text subtitle matching your chosen conve
 - **Format-aware parsing:** Preserves timestamps, headers, cue settings, and styling tags in `.srt`, `.vtt`, `.ass`/`.ssa`, Jellyfin JSON (`TrackEvents`), and `.ttml` subtitles—both external files and embedded MKV/MP4 tracks.
 - **Zero media-folder clutter:** Converted subtitles are cached under Jellyfin's cache directory (`<CachePath>/opencc-subtitles`) and invalidated automatically when the source file or conversion profile changes.
 
-## How to install
+## Requirements
 
-### Option A — Jellyfin Plugin Repository (Recommended)
+- **Jellyfin Server:** `12.1.x` (`.NET 10`)
+- **Build SDK (optional):** `.NET 10 SDK` (only needed if building from source)
 
-1. In Jellyfin, open **Dashboard → Plugins → Repositories** and add:
-   ```text
-   https://raw.githubusercontent.com/kneadloaf/jellyfin-opencc/master/manifest.json
-   ```
-2. Open **Catalog**, find **OpenCC Subtitle Converter** under **Subtitles**, and click **Install**.
-3. Restart Jellyfin and confirm **OpenCC Subtitle Converter** shows as **Active** under **My Plugins**.
+## Installation
 
-### Option B — Manual release `.zip`
+### Option A: Jellyfin Plugin Repository (recommended, one-click updates)
 
-1. Download the latest `jellyfin-opencc_<version>.zip` from [GitHub Releases](https://github.com/kneadloaf/jellyfin-opencc/releases).
-2. Extract its contents (`Jellyfin.Plugin.OpenCC.dll`, `OpenccNetLib.dll`, `ZstdSharp.dll`, `THIRD_PARTY_NOTICES.md`) into `<jellyfin-data>/plugins/OpenCC/`.
-3. Restart Jellyfin.
+1. In Jellyfin, open **Dashboard → Plugins → Manage Repositories** (or **Repositories**).
+2. Add a new repository with the URL:
 
-### Option C — Build from source (.NET 10 SDK)
-
-```bash
-dotnet test Jellyfin.Plugin.OpenCC.sln -c Release
-dotnet publish src/Jellyfin.Plugin.OpenCC/Jellyfin.Plugin.OpenCC.csproj -c Release -o dist/OpenCC
+```text
+https://raw.githubusercontent.com/kneadloaf/jellyfin-opencc/master/manifest.json
 ```
 
-Copy `Jellyfin.Plugin.OpenCC.dll`, `OpenccNetLib.dll`, `ZstdSharp.dll`, and `THIRD_PARTY_NOTICES.md` into `<jellyfin-data>/plugins/OpenCC/` and restart Jellyfin.
+3. Open **Catalog**, find **OpenCC Subtitle Converter**, click **Install**, and restart Jellyfin.
+
+### Option B: Install from GitHub Release ZIP
+
+1. Download the latest `jellyfin-opencc_<version>.zip` archive from the [GitHub Releases](https://github.com/kneadloaf/jellyfin-opencc/releases/latest) page.
+2. Create a plugin folder inside your Jellyfin data directory, e.g. `<JellyfinData>/plugins/OpenCC Subtitle Converter_<version>/`, and extract the files from the ZIP into it:
+   - `Jellyfin.Plugin.OpenCC.dll`
+   - `OpenccNetLib.dll`
+   - `ZstdSharp.dll`
+   - `THIRD_PARTY_NOTICES.md`
+3. Restart Jellyfin and verify **OpenCC Subtitle Converter** shows as **Active** under **Dashboard → Plugins**.
+
+### Option C: Build from source
+
+```bash
+dotnet restore Jellyfin.Plugin.OpenCC.sln
+dotnet build Jellyfin.Plugin.OpenCC.sln -c Release
+dotnet test Jellyfin.Plugin.OpenCC.sln -c Release
+```
+
+Copy `Jellyfin.Plugin.OpenCC.dll`, `OpenccNetLib.dll`, and `ZstdSharp.dll` from `src/Jellyfin.Plugin.OpenCC/bin/Release/net10.0/` (plus `THIRD_PARTY_NOTICES.md` from the repository root) into `<JellyfinData>/plugins/OpenCC Subtitle Converter_<version>/` and restart Jellyfin.
 
 ## How to set up (first-time onboarding)
 
@@ -85,6 +97,13 @@ Copy `Jellyfin.Plugin.OpenCC.dll`, `OpenccNetLib.dll`, `ZstdSharp.dll`, and `THI
   - If **Skip video if a track in the target script/region already exists** is on, turn it off to offer OpenCC alongside existing target-script tracks.
 - **Client burn-in transcoding:** Virtual external tracks work whenever a client supports `External` or `Hls` subtitle delivery (all official Web, Mobile, Android TV, and Swiftfin clients do). Forced server-side video burn-in (`SubtitleDeliveryMethod.Encode`) is not supported for virtual streams.
 
-## License & third-party notices
+## Project documentation
 
-Licensed under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attributions and licenses of bundled third-party libraries (`OpenccNetLib`, OpenCC dictionary data, `ZstdSharp`).
+- [DESIGN.md](DESIGN.md) — Onboarding wizard, dialect settings UI, and virtual track naming.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System components, direction-aware track detection, playback/subtitle request flow, and code map.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Bundled third-party library licenses (`OpenccNetLib`, OpenCC dictionaries, `ZstdSharp.Port`).
+- [AGENTS.md](AGENTS.md) — Build/test commands and contributor rules for coding agents.
+
+## License
+
+MIT License — see [LICENSE](LICENSE). Bundled third-party library licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
