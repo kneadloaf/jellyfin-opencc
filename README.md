@@ -1,5 +1,7 @@
 # Jellyfin OpenCC Subtitle Converter
 
+English | [繁體中文](README.zh-Hant.md)
+
 A self-contained Jellyfin 12.1.x server plugin that converts Chinese and CJK text subtitles on the fly using OpenCC (`OpenccNetLib`), without writing extra subtitle files into your media folders.
 
 ## How it works across clients
