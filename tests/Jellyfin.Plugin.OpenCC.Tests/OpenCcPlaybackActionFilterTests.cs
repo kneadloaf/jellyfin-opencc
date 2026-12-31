@@ -277,6 +277,107 @@ public class OpenCcPlaybackActionFilterTests
         Assert.Equal("双语特效 (繁體中文 (台灣, OpenCC))", VirtualSubtitleService.BuildVirtualTitle(customSource, config));
     }
 
+    [Fact]
+    public async Task PlaybackInfo_ResumedPlayback_MirrorsRealExternalDeliveryUrlTicksInsteadOfStartTimeTicks()
+    {
+        var itemId = Guid.NewGuid();
+        var mediaSourceId = itemId.ToString("N");
+
+        var realStreams = new List<MediaStream>
+        {
+            new() { Index = 0, Type = MediaStreamType.Video, Codec = "h264" },
+            new() { Index = 1, Type = MediaStreamType.Audio, Codec = "aac", Language = "eng" },
+            new()
+            {
+                Index = 2,
+                Type = MediaStreamType.Subtitle,
+                Codec = "subrip",
+                Language = "zh-CN",
+                DeliveryMethod = SubtitleDeliveryMethod.External,
+                DeliveryUrl = $"/Videos/{mediaSourceId}/{mediaSourceId}/Subtitles/2/0/Stream.vtt?ApiKey=tok"
+            }
+        };
+
+        var (filter, _, _, _) = CreateHarness(itemId, mediaSourceId, realStreams, rawSubtitleContent: string.Empty);
+
+        var dto = new FakePlaybackInfoDto
+        {
+            MediaSourceId = mediaSourceId,
+            StartTimeTicks = 20_689_000_000L, // Resumed at ~34m 28s
+            SubtitleStreamIndex = 3,
+            DeviceProfile = new DeviceProfile
+            {
+                SubtitleProfiles =
+                [
+                    new SubtitleProfile { Format = "srt", Method = SubtitleDeliveryMethod.External },
+                    new SubtitleProfile { Format = "vtt", Method = SubtitleDeliveryMethod.External },
+                    new SubtitleProfile { Format = "vtt", Method = SubtitleDeliveryMethod.Hls }
+                ]
+            }
+        };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers["X-Emby-Token"] = "tok";
+
+        var executingContext = CreateExecutingContext(
+            httpContext,
+            "MediaInfo",
+            "GetPostedPlaybackInfo",
+            new Dictionary<string, object?>
+            {
+                ["itemId"] = itemId,
+                ["startTimeTicks"] = 20_689_000_000L,
+                ["subtitleStreamIndex"] = 3,
+                ["playbackInfoDto"] = dto
+            });
+
+        var response = new PlaybackInfoResponse
+        {
+            MediaSources = [new MediaSourceInfo { Id = mediaSourceId, MediaStreams = realStreams.ToList() }]
+        };
+
+        await filter.OnActionExecutionAsync(executingContext, () =>
+            Task.FromResult(new ActionExecutedContext(executingContext, [], new object()) { Result = new ObjectResult(response) }));
+
+        var source = Assert.Single(response.MediaSources);
+        Assert.Equal(4, source.MediaStreams.Count);
+        var virtualStream = source.MediaStreams[3];
+        Assert.Equal(3, virtualStream.Index);
+        Assert.Equal(3, source.DefaultSubtitleStreamIndex);
+        // Must mirror real stream's /0/Stream.vtt, NOT StartTimeTicks (20689000000)!
+        Assert.Equal($"/Videos/{mediaSourceId}/{mediaSourceId}/Subtitles/3/0/Stream.vtt?ApiKey=tok", virtualStream.DeliveryUrl);
+    }
+
+    [Fact]
+    public void ResolveDeliveryFormat_PrefersExternalVttOverSrtAndHlsWhenDeviceProfileSupportsExternal()
+    {
+        var config = new PluginConfiguration();
+        var source = new MediaStream
+        {
+            Index = 1,
+            Type = MediaStreamType.Subtitle,
+            Codec = "subrip",
+            Language = "zh-CN",
+            DeliveryMethod = SubtitleDeliveryMethod.Hls
+        };
+        var deviceProfile = new DeviceProfile
+        {
+            SubtitleProfiles =
+            [
+                new SubtitleProfile { Format = "srt", Method = SubtitleDeliveryMethod.External },
+                new SubtitleProfile { Format = "vtt", Method = SubtitleDeliveryMethod.External },
+                new SubtitleProfile { Format = "vtt", Method = SubtitleDeliveryMethod.Hls }
+            ]
+        };
+
+        var (method, format, codec, ticks) = VirtualSubtitleService.ResolveDeliveryFormat(source, [source], deviceProfile, config);
+
+        Assert.Equal(SubtitleDeliveryMethod.External, method);
+        Assert.Equal("vtt", format);
+        Assert.Equal("vtt", codec);
+        Assert.Equal(0, ticks);
+    }
+
     private static (OpenCcPlaybackActionFilter Filter, Mock<ISubtitleEncoder> EncoderMock, ConvertedSubtitleCache Cache, string TempDir)
         CreateHarness(Guid itemId, string mediaSourceId, List<MediaStream> realStreams, string rawSubtitleContent)
     {

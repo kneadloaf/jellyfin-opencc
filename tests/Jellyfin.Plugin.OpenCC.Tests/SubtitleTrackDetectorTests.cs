@@ -219,6 +219,7 @@ public class SubtitleTrackDetectorTests
         {
             new() { Index = 0, Type = MediaStreamType.Video, Codec = "hevc" },
             new() { Index = 1, Type = MediaStreamType.Subtitle, Codec = "subrip", Language = "zh-CN" },
+            new() { Index = 2, Type = MediaStreamType.Subtitle, Codec = "subrip", Language = "zh-HK", Title = "External (LLM)", IsExternal = true },
             new() { Index = 10000, Type = MediaStreamType.Subtitle, Codec = "subrip", Language = "zh-HK", Title = "External Virtual Track", IsExternal = true }
         };
 

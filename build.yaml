@@ -1,6 +1,6 @@
 name: "OpenCC Subtitle Converter"
 guid: "8c4b6f3a-5d2e-4e91-a7b0-1f8c3d9e4a2b"
-version: "1.1.0.0"
+version: "1.1.1.0"
 targetAbi: "12.1.0.0"
 framework: "net10.0"
 owner: "kneadloaf"
@@ -16,6 +16,6 @@ artifacts:
   - "ZstdSharp.dll"
   - "THIRD_PARTY_NOTICES.md"
 changelog: >
-  De-localise defaults (neutral s2t), add 20 bidirectional and regional OpenCC profiles,
-  direction-aware track detection, cleaner virtual track titles, explicit MVC filter ordering,
-  and a 3-step Dashboard onboarding guide.
+  Fix Jellyfin iOS/Web resumed playback subtitle rendering by mirroring Jellyfin's real external subtitle DeliveryUrl
+  ticks (0 for DirectPlay/HLS VOD) instead of PlaybackInfo StartTimeTicks, prefer External vtt over srt/Hls when supported,
+  keep virtual stream indices contiguous and array-aligned, and register explicit MVC filter Order = 50.

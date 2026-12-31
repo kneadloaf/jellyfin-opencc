@@ -149,7 +149,8 @@ public partial class SubtitleTrackDetector
 
         if (!string.IsNullOrEmpty(stream.Title))
         {
-            if (stream.Title.Contains("OpenCC", StringComparison.OrdinalIgnoreCase))
+            if (stream.Title.Contains("OpenCC", StringComparison.OrdinalIgnoreCase)
+                || stream.Title.Contains("(LLM)", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -204,7 +205,7 @@ public partial class SubtitleTrackDetector
             return [];
         }
 
-        var baseIndex = realStreams.Max(s => s.Index) + 1;
+        var baseIndex = Math.Max(realStreams.Count, realStreams.Max(s => s.Index) + 1);
         var mappings = new List<VirtualSubtitleMapping>(candidates.Count);
         for (var i = 0; i < candidates.Count; i++)
         {

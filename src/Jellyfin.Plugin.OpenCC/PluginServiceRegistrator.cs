@@ -30,7 +30,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
 
         serviceCollection.Configure<MvcOptions>(options =>
         {
-            options.Filters.AddService<OpenCcPlaybackActionFilter>();
+            options.Filters.AddService<OpenCcPlaybackActionFilter>(order: 50);
         });
     }
 }

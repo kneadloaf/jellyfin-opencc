@@ -70,7 +70,6 @@ public partial class OpenCcPlaybackActionFilter : IAsyncActionFilter, IOrderedFi
         int? requestedVirtualIndex = null;
         Guid playbackItemId = Guid.Empty;
         DeviceProfile? deviceProfile = null;
-        long startPositionTicks = 0;
 
         var isPlaybackInfo = string.Equals(controllerName, "MediaInfo", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(actionName, "GetPostedPlaybackInfo", StringComparison.OrdinalIgnoreCase)
@@ -83,9 +82,6 @@ public partial class OpenCcPlaybackActionFilter : IAsyncActionFilter, IOrderedFi
             var playbackInfoDto = context.ActionArguments.TryGetValue("playbackInfoDto", out var dtoObj) ? dtoObj : null;
             mediaSourceId ??= GetDtoProperty<string>(playbackInfoDto, "MediaSourceId");
             deviceProfile = GetDtoProperty<DeviceProfile>(playbackInfoDto, "DeviceProfile");
-            startPositionTicks = GetLongArg(context, "startTimeTicks")
-                ?? GetDtoNullableLong(playbackInfoDto, "StartTimeTicks")
-                ?? 0;
 
             var subtitleStreamIndex = GetIntArg(context, "subtitleStreamIndex")
                 ?? GetDtoNullableInt(playbackInfoDto, "SubtitleStreamIndex");
@@ -138,8 +134,7 @@ public partial class OpenCcPlaybackActionFilter : IAsyncActionFilter, IOrderedFi
                             effectiveItemId,
                             deviceProfile,
                             accessToken,
-                            requestedVirtualIndex,
-                            startPositionTicks);
+                            requestedVirtualIndex);
                     }
 
                     break;
@@ -264,12 +259,6 @@ public partial class OpenCcPlaybackActionFilter : IAsyncActionFilter, IOrderedFi
     {
         var val = dto?.GetType().GetProperty(propertyName)?.GetValue(dto);
         return val is int i ? i : null;
-    }
-
-    private static long? GetDtoNullableLong(object? dto, string propertyName)
-    {
-        var val = dto?.GetType().GetProperty(propertyName)?.GetValue(dto);
-        return val is long l ? l : null;
     }
 
     private static void SetDtoProperty(object? dto, string propertyName, object? value)

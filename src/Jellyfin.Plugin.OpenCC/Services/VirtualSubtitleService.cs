@@ -52,8 +52,8 @@ public partial class VirtualSubtitleService
         "日文"
     };
 
-    private static readonly Regex DeliveryUrlFormatRegex = CreateDeliveryUrlFormatRegex();
-    private static readonly string[] PreferredExternalTextFormats = ["srt", "vtt", "ass", "ssa", "ttml", "js"];
+    private static readonly Regex DeliveryUrlDetailsRegex = CreateDeliveryUrlDetailsRegex();
+    private static readonly string[] PreferredExternalTextFormats = ["vtt", "srt", "ass", "ssa", "ttml", "js"];
 
     private readonly ILibraryManager _libraryManager;
     private readonly IMediaSourceManager _mediaSourceManager;
@@ -128,15 +128,15 @@ public partial class VirtualSubtitleService
     }
 
     /// <summary>
-    /// Injects virtual Traditional Chinese subtitle tracks into a <see cref="MediaSourceInfo"/>.
+    /// Injects virtual OpenCC subtitle tracks into a <see cref="MediaSourceInfo"/> using contiguous
+    /// array-aligned indices and mirroring Jellyfin's real external subtitle DeliveryUrl ticks/format.
     /// </summary>
     public void InjectIntoMediaSource(
         MediaSourceInfo mediaSource,
         Guid itemId,
         DeviceProfile? deviceProfile = null,
         string? accessToken = null,
-        int? requestedVirtualSubtitleIndex = null,
-        long startPositionTicks = 0)
+        int? requestedVirtualSubtitleIndex = null)
     {
         var config = Configuration;
         if (!config.Enabled || mediaSource.MediaStreams is null || mediaSource.MediaStreams.Count == 0)
@@ -175,9 +175,9 @@ public partial class VirtualSubtitleService
                 mapping.VirtualIndex,
                 itemId,
                 mediaSource.Id,
+                mediaSource.MediaStreams,
                 deviceProfile,
                 accessToken,
-                startPositionTicks,
                 config);
 
             updatedStreams.Add(virtualStream);
@@ -237,9 +237,9 @@ public partial class VirtualSubtitleService
                         mapping.VirtualIndex,
                         dto.Id,
                         mediaSourceId,
+                        dto.MediaStreams,
                         deviceProfile: null,
                         accessToken: null,
-                        startPositionTicks: 0,
                         config));
                 }
 
@@ -361,12 +361,12 @@ public partial class VirtualSubtitleService
         int virtualIndex,
         Guid itemId,
         string? mediaSourceId,
+        IReadOnlyList<MediaStream>? allStreams,
         DeviceProfile? deviceProfile,
         string? accessToken,
-        long startPositionTicks,
         PluginConfiguration config)
     {
-        var (deliveryMethod, deliveryFormat, codec) = ResolveDeliveryFormat(source, deviceProfile);
+        var (deliveryMethod, deliveryFormat, codec, deliveryStartTicks) = ResolveDeliveryFormat(source, allStreams, deviceProfile, config);
         var effectiveMediaSourceId = string.IsNullOrWhiteSpace(mediaSourceId)
             ? itemId.ToString("N", CultureInfo.InvariantCulture)
             : mediaSourceId;
@@ -380,7 +380,7 @@ public partial class VirtualSubtitleService
                 itemId.ToString("N", CultureInfo.InvariantCulture),
                 effectiveMediaSourceId,
                 virtualIndex.ToString(CultureInfo.InvariantCulture),
-                startPositionTicks.ToString(CultureInfo.InvariantCulture),
+                deliveryStartTicks.ToString(CultureInfo.InvariantCulture),
                 deliveryFormat);
 
             if (!string.IsNullOrEmpty(accessToken))
@@ -424,30 +424,62 @@ public partial class VirtualSubtitleService
         return $"{rawTitle} ({label})";
     }
 
-    internal static (SubtitleDeliveryMethod Method, string DeliveryFormat, string Codec) ResolveDeliveryFormat(
+    public static (SubtitleDeliveryMethod Method, string DeliveryFormat, string Codec, long DeliveryStartTicks) ResolveDeliveryFormat(
         MediaStream source,
-        DeviceProfile? deviceProfile)
+        IReadOnlyList<MediaStream>? allStreams,
+        DeviceProfile? deviceProfile,
+        PluginConfiguration config)
     {
         var sourceFormat = MapCodecToFormat(source.Codec);
 
-        // 1. If Jellyfin already computed an External DeliveryUrl for the source track, mirror its format.
+        // 1. If Jellyfin already computed an External DeliveryUrl for the source track, mirror BOTH its
+        // format (vtt/srt/ass/js) and startPositionTicks (0 for DirectPlay/HLS VOD).
         if (source.DeliveryMethod == SubtitleDeliveryMethod.External && !string.IsNullOrWhiteSpace(source.DeliveryUrl))
         {
-            var match = DeliveryUrlFormatRegex.Match(source.DeliveryUrl);
+            var match = DeliveryUrlDetailsRegex.Match(source.DeliveryUrl);
             if (match.Success)
             {
-                var mirrored = match.Groups[1].Value.ToLowerInvariant();
-                return (SubtitleDeliveryMethod.External, mirrored, MapFormatToCodec(mirrored, source.Codec));
+                var mirroredTicks = long.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+                    ? parsed
+                    : 0;
+                var mirroredFormat = match.Groups[2].Value.ToLowerInvariant();
+                return (SubtitleDeliveryMethod.External, mirroredFormat, MapFormatToCodec(mirroredFormat, source.Codec), mirroredTicks);
             }
         }
 
-        // 2. If the source track was assigned HLS by Jellyfin, match HLS with vtt.
-        if (source.DeliveryMethod == SubtitleDeliveryMethod.Hls)
+        // Check any other real (non-virtual) external subtitle stream so we mirror Jellyfin's DeliveryUrl ticks
+        // (and format for non-styled subtitles) consistently on resumed playback.
+        long fallbackTicks = 0;
+        string? siblingExternalFormat = null;
+        if (allStreams is not null)
         {
-            return (SubtitleDeliveryMethod.Hls, "vtt", "vtt");
+            var realExternal = allStreams.FirstOrDefault(s =>
+                s.Type == MediaStreamType.Subtitle
+                && s.DeliveryMethod == SubtitleDeliveryMethod.External
+                && !string.IsNullOrWhiteSpace(s.DeliveryUrl)
+                && !SubtitleTrackDetector.IsVirtualOpenCcStream(s, config));
+
+            if (realExternal is not null)
+            {
+                var match = DeliveryUrlDetailsRegex.Match(realExternal.DeliveryUrl!);
+                if (match.Success)
+                {
+                    if (long.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+                    {
+                        fallbackTicks = parsed;
+                    }
+
+                    var fmt = match.Groups[2].Value.ToLowerInvariant();
+                    if (fmt is "vtt" or "srt" or "ass" or "ssa" or "ttml" or "js")
+                    {
+                        siblingExternalFormat = fmt;
+                    }
+                }
+            }
         }
 
-        // 3. Otherwise inspect the client's DeviceProfile for the best supported External text format.
+        // 2. Check DeviceProfile for External delivery BEFORE falling back to HLS, because virtual tracks
+        // are delivered via SubtitleController URLs rather than master.m3u8 media playlists.
         if (deviceProfile?.SubtitleProfiles is { Length: > 0 } profiles)
         {
             var externalFormats = profiles
@@ -455,34 +487,55 @@ public partial class VirtualSubtitleService
                 .Select(p => p.Format.Trim().ToLowerInvariant())
                 .ToList();
 
-            if (externalFormats.Contains(sourceFormat, StringComparer.OrdinalIgnoreCase))
+            // Keep ASS/SSA styling when the client supports external ASS/SSA.
+            if (sourceFormat is "ass" or "ssa")
             {
-                return (SubtitleDeliveryMethod.External, sourceFormat, MapFormatToCodec(sourceFormat, source.Codec));
+                if (externalFormats.Contains(sourceFormat, StringComparer.OrdinalIgnoreCase))
+                {
+                    return (SubtitleDeliveryMethod.External, sourceFormat, MapFormatToCodec(sourceFormat, source.Codec), fallbackTicks);
+                }
+
+                if (sourceFormat == "ssa" && externalFormats.Contains("ass", StringComparer.OrdinalIgnoreCase))
+                {
+                    return (SubtitleDeliveryMethod.External, "ass", "ass", fallbackTicks);
+                }
             }
 
-            // ASS and SSA are interchangeable for most clients; prefer keeping styling when available.
-            if (sourceFormat == "ssa" && externalFormats.Contains("ass", StringComparer.OrdinalIgnoreCase))
+            // Mirror Jellyfin's chosen external format from a real sibling subtitle when supported (e.g. vtt on iOS/Web).
+            if (siblingExternalFormat is not null
+                && externalFormats.Contains(siblingExternalFormat, StringComparer.OrdinalIgnoreCase))
             {
-                return (SubtitleDeliveryMethod.External, "ass", "ass");
+                return (SubtitleDeliveryMethod.External, siblingExternalFormat, MapFormatToCodec(siblingExternalFormat, source.Codec), fallbackTicks);
             }
 
+            // Otherwise prefer vtt -> srt -> ass -> ssa -> ttml -> js so jellyfin-web / Jellyfin iOS render reliably.
             foreach (var candidate in PreferredExternalTextFormats)
             {
                 if (externalFormats.Contains(candidate, StringComparer.OrdinalIgnoreCase))
                 {
-                    return (SubtitleDeliveryMethod.External, candidate, MapFormatToCodec(candidate, source.Codec));
+                    return (SubtitleDeliveryMethod.External, candidate, MapFormatToCodec(candidate, source.Codec), fallbackTicks);
                 }
             }
 
-            var hasHls = profiles.Any(p => p.Method == SubtitleDeliveryMethod.Hls);
-            if (hasHls)
+            if (profiles.Any(p => p.Method == SubtitleDeliveryMethod.Hls))
             {
-                return (SubtitleDeliveryMethod.Hls, "vtt", "vtt");
+                return (SubtitleDeliveryMethod.Hls, "vtt", "vtt", 0);
             }
         }
 
-        // 4. Fallback: External with the source's text format (defaulting to srt).
-        return (SubtitleDeliveryMethod.External, sourceFormat, MapFormatToCodec(sourceFormat, source.Codec));
+        // 3. If no DeviceProfile was provided, mirror sibling external format or source HLS if present.
+        if (siblingExternalFormat is not null && sourceFormat is not ("ass" or "ssa"))
+        {
+            return (SubtitleDeliveryMethod.External, siblingExternalFormat, MapFormatToCodec(siblingExternalFormat, source.Codec), fallbackTicks);
+        }
+
+        if (source.DeliveryMethod == SubtitleDeliveryMethod.Hls)
+        {
+            return (SubtitleDeliveryMethod.Hls, "vtt", "vtt", 0);
+        }
+
+        // 4. Fallback: External with the source's text format (defaulting to srt) at 0 ticks.
+        return (SubtitleDeliveryMethod.External, sourceFormat, MapFormatToCodec(sourceFormat, source.Codec), fallbackTicks);
     }
 
     internal static string MapCodecToFormat(string? codec)
@@ -544,6 +597,6 @@ public partial class VirtualSubtitleService
         return $"emb:{item.DateModified.Ticks}:{mediaSource.ETag ?? string.Empty}";
     }
 
-    [GeneratedRegex(@"/Stream\.([a-zA-Z0-9]+)(?:\?|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex CreateDeliveryUrlFormatRegex();
+    [GeneratedRegex(@"/Subtitles/\d+/(\d+)/Stream\.([a-zA-Z0-9]+)(?:\?|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CreateDeliveryUrlDetailsRegex();
 }

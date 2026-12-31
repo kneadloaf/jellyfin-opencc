@@ -36,8 +36,9 @@ Native TV and mobile Jellyfin clients (Jellyfin for Android TV, Swiftfin on iOS/
 
 ## Coexistence with other virtual subtitle plugins
 
-- `OpenCcPlaybackActionFilter` runs at explicit `Order = 50` so downstream virtual subtitle plugins using higher MVC filter orders (such as `Order = 100`) compose cleanly.
-- `SubtitleTrackDetector` ignores high-index external virtual streams (`Index >= 10000`) so virtual streams from other plugins are never double-converted or allowed to inflate OpenCC's sequential indices.
+- `OpenCcPlaybackActionFilter` runs at explicit `Order = 50` (registered via `AddService<OpenCcPlaybackActionFilter>(order: 50)`), so outer wrapper filters (such as an LLM translator at `Order = -100`) run after OpenCC on outgoing responses and append contiguous virtual indices cleanly after OpenCC.
+- `VirtualSubtitleService` mirrors real (non-virtual) Jellyfin external subtitle `DeliveryUrl` ticks (`0` for DirectPlay/HLS VOD) instead of `PlaybackInfo.StartTimeTicks` so resumed playback on Jellyfin iOS and Web renders cues at their real timestamps, and prefers `External` `vtt` over `srt`/`Hls` when supported by `DeviceProfile`.
+- `SubtitleTrackDetector` ignores high-index external virtual streams (`Index >= 10000`) and `(LLM)` virtual tracks so virtual streams from other plugins are never double-converted or allowed to inflate OpenCC's contiguous array-aligned indices.
 
 ## Known limits
 
