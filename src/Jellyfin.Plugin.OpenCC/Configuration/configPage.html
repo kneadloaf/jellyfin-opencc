@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenCC Subtitle Converter</title>
+</head>
+<body>
+    <div id="OpenCcConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+        <style>
+            #OpenCcConfigPage .opencc-container {
+                max-width: 780px;
+                width: 100%;
+                box-sizing: border-box;
+                overflow-x: hidden;
+            }
+            #OpenCcConfigPage .opencc-header {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+            #OpenCcConfigPage .opencc-card {
+                border: 1px solid rgba(128, 128, 128, 0.28);
+                border-radius: 10px;
+                padding: 16px;
+                margin-bottom: 18px;
+                background: rgba(128, 128, 128, 0.06);
+                box-sizing: border-box;
+            }
+            #OpenCcConfigPage .opencc-status-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+            #OpenCcConfigPage .opencc-badge {
+                display: inline-block;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+            #OpenCcConfigPage .opencc-badge-ok {
+                background: rgba(0, 168, 107, 0.2);
+                color: #2ecc71;
+                border: 1px solid rgba(46, 204, 113, 0.4);
+            }
+            #OpenCcConfigPage .opencc-badge-muted {
+                background: rgba(128, 128, 128, 0.18);
+                color: inherit;
+                border: 1px solid rgba(128, 128, 128, 0.35);
+            }
+            #OpenCcConfigPage .opencc-chip-strip {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 8px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 2px 16px 6px 2px;
+                margin-bottom: 12px;
+                scrollbar-width: none;
+                mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+                -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+            }
+            #OpenCcConfigPage .opencc-chip-strip::-webkit-scrollbar {
+                display: none;
+            }
+            #OpenCcConfigPage .opencc-chip {
+                flex: 0 0 auto;
+                min-height: 44px;
+                padding: 8px 14px;
+                border-radius: 999px;
+                border: 1px solid rgba(128, 128, 128, 0.4);
+                background: transparent;
+                color: inherit;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            #OpenCcConfigPage .opencc-chip.active {
+                background: #00a4dc;
+                border-color: #00a4dc;
+                color: #ffffff;
+            }
+            #OpenCcConfigPage .opencc-steps {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 8px;
+                overflow-x: auto;
+                padding-bottom: 6px;
+                margin-bottom: 14px;
+                scrollbar-width: none;
+            }
+            #OpenCcConfigPage .opencc-steps::-webkit-scrollbar {
+                display: none;
+            }
+            #OpenCcConfigPage .opencc-step-pill {
+                flex: 0 0 auto;
+                padding: 6px 12px;
+                border-radius: 999px;
+                font-size: 13px;
+                font-weight: 600;
+                border: 1px solid rgba(128, 128, 128, 0.35);
+                opacity: 0.68;
+                white-space: nowrap;
+            }
+            #OpenCcConfigPage .opencc-step-pill.current {
+                background: rgba(0, 164, 220, 0.2);
+                border-color: #00a4dc;
+                opacity: 1;
+            }
+            #OpenCcConfigPage .opencc-step-pill.done {
+                background: rgba(0, 168, 107, 0.16);
+                border-color: rgba(46, 204, 113, 0.45);
+                opacity: 0.92;
+            }
+            #OpenCcConfigPage .opencc-profile-list {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+            #OpenCcConfigPage .opencc-profile-option {
+                display: block;
+                width: 100%;
+                text-align: left;
+                min-height: 54px;
+                padding: 12px 14px;
+                border-radius: 8px;
+                border: 1px solid rgba(128, 128, 128, 0.35);
+                background: rgba(128, 128, 128, 0.04);
+                color: inherit;
+                cursor: pointer;
+                box-sizing: border-box;
+            }
+            #OpenCcConfigPage .opencc-profile-option.selected {
+                border-color: #00a4dc;
+                background: rgba(0, 164, 220, 0.14);
+                box-shadow: 0 0 0 1px #00a4dc;
+            }
+            #OpenCcConfigPage .opencc-profile-title {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-size: 15px;
+                font-weight: 700;
+                margin-bottom: 4px;
+            }
+            #OpenCcConfigPage .opencc-profile-desc {
+                font-size: 13px;
+                opacity: 0.85;
+                line-height: 1.4;
+            }
+            #OpenCcConfigPage .opencc-code-tag {
+                font-family: monospace;
+                font-size: 12px;
+                padding: 2px 7px;
+                border-radius: 4px;
+                background: rgba(128, 128, 128, 0.2);
+            }
+            #OpenCcConfigPage .opencc-preview-box {
+                padding: 12px 14px;
+                border-radius: 8px;
+                border: 1px dashed rgba(0, 164, 220, 0.55);
+                background: rgba(0, 164, 220, 0.08);
+                margin-bottom: 14px;
+                font-size: 14px;
+                line-height: 1.5;
+            }
+            #OpenCcConfigPage input[type="text"],
+            #OpenCcConfigPage select,
+            #OpenCcConfigPage textarea {
+                font-size: 16px !important;
+                width: 100%;
+                box-sizing: border-box;
+            }
+            #OpenCcConfigPage textarea.opencc-textarea {
+                min-height: 88px;
+                padding: 10px;
+                border-radius: 6px;
+                border: 1px solid rgba(128, 128, 128, 0.4);
+                background: transparent;
+                color: inherit;
+                font-family: inherit;
+                resize: vertical;
+            }
+            #OpenCcConfigPage .opencc-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-top: 12px;
+            }
+            #OpenCcConfigPage .opencc-actions button,
+            #OpenCcConfigPage .opencc-inline-btn {
+                min-height: 44px;
+                padding: 10px 16px;
+            }
+            #OpenCcConfigPage .checkboxContainer {
+                min-height: 44px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                margin-bottom: 10px;
+            }
+            #OpenCcConfigPage .opencc-output {
+                margin-top: 12px;
+                padding: 12px;
+                border-radius: 6px;
+                border: 1px solid rgba(128, 128, 128, 0.32);
+                min-height: 44px;
+                white-space: pre-wrap;
+                word-break: break-word;
+                font-size: 16px;
+                line-height: 1.5;
+            }
+            #OpenCcConfigPage .opencc-feedback {
+                margin-top: 8px;
+                font-size: 14px;
+                min-height: 20px;
+            }
+            #OpenCcConfigPage .opencc-hidden {
+                display: none !important;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #OpenCcConfigPage * {
+                    transition: none !important;
+                    animation: none !important;
+                }
+            }
+        </style>
+
+        <div data-role="content">
+            <div class="content-primary opencc-container">
+                <div class="opencc-header">
+                    <h2 class="sectionTitle" style="margin: 0;">OpenCC Subtitle Converter</h2>
+                    <button is="emby-button" type="button" id="btnOpenOnboarding" class="raised emby-button opencc-inline-btn">
+                        <span>Run setup guide</span>
+                    </button>
+                </div>
+
+                <div class="opencc-card">
+                    <div class="opencc-status-row">
+                        <span id="openccVirtualBadge" class="opencc-badge opencc-badge-ok">Virtual tracks: Loading...</span>
+                        <span id="openccProfileBadge" class="opencc-badge opencc-badge-muted">Profile: --</span>
+                        <span id="openccCacheBadge" class="opencc-badge opencc-badge-muted">Cache: --</span>
+                    </div>
+                    <div class="fieldDescription" id="openccStatusNote">
+                        Exposes on-the-fly OpenCC converted virtual tracks directly inside every player's built-in subtitle picker (Android TV, Swiftfin, Jellyfin Mobile, and Web) without writing files into your media folders.
+                    </div>
+                </div>
+
+                <!-- Guided 3-step onboarding wizard -->
+                <div id="openccOnboardingPanel" class="opencc-card opencc-hidden" aria-label="Setup guide">
+                    <div class="opencc-header" style="margin-bottom: 10px;">
+                        <h3 style="margin: 0;">Quick setup</h3>
+                        <button is="emby-button" type="button" id="btnSkipOnboarding" class="emby-button opencc-inline-btn">
+                            <span>Skip to all settings</span>
+                        </button>
+                    </div>
+
+                    <div class="opencc-steps" role="list">
+                        <span id="obPill1" class="opencc-step-pill current" role="listitem">1. Dialect &amp; direction</span>
+                        <span id="obPill2" class="opencc-step-pill" role="listitem">2. Track &amp; detection</span>
+                        <span id="obPill3" class="opencc-step-pill" role="listitem">3. Test &amp; activate</span>
+                    </div>
+
+                    <!-- Step 1 -->
+                    <div id="obStep1">
+                        <p class="fieldDescription" style="margin-top: 0;">
+                            Choose your conversion direction and target script or regional standard. You can change this anytime.
+                        </p>
+                        <div id="obGroupStrip" class="opencc-chip-strip" role="tablist" aria-label="Conversion direction"></div>
+                        <div id="obProfileList" class="opencc-profile-list" role="radiogroup" aria-label="Conversion profile"></div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="obChkPunctuation" type="checkbox" is="emby-checkbox" />
+                                <span>Also convert quotation marks and punctuation</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Converts quotes between Simplified curly quotes (“ ”) and Traditional corner brackets (「 」).
+                            </div>
+                        </div>
+
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="button" id="btnObNext1" class="raised button-submit emby-button">
+                                <span>Next: Track &amp; detection</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div id="obStep2" class="opencc-hidden">
+                        <p class="fieldDescription" style="margin-top: 0;">
+                            Review how virtual tracks appear in player subtitle menus and how ambiguous source tracks are handled.
+                        </p>
+
+                        <div class="opencc-preview-box">
+                            <div><strong>Subtitle picker preview</strong></div>
+                            <div id="obTrackPreview" style="margin-top: 4px;">--</div>
+                        </div>
+
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="obTxtLabel">Virtual track label (leave blank for profile default)</label>
+                            <input id="obTxtLabel" type="text" is="emby-input" />
+                        </div>
+
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="obTxtLang">Target language code (leave blank for profile default)</label>
+                            <input id="obTxtLang" type="text" is="emby-input" />
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="obChkIncludeGeneric" type="checkbox" is="emby-checkbox" />
+                                <span>Include generic Chinese tracks (chi / zho / zh)</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Recommended: many MKV files tag Chinese subtitles generically as "chi".
+                            </div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="obChkDetectExternal" type="checkbox" is="emby-checkbox" />
+                                <span>Auto-detect script of external generic Chinese files</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Samples external .srt/.ass/.vtt files tagged as chi/zh to skip tracks already in the target script.
+                            </div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="obChkSkipTarget" type="checkbox" is="emby-checkbox" />
+                                <span>Skip video when a track in the target script/region already exists</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Leave off if you want the OpenCC track offered alongside existing target-script tracks.
+                            </div>
+                        </div>
+
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="button" id="btnObBack2" class="raised emby-button">
+                                <span>Back</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnObNext2" class="raised button-submit emby-button">
+                                <span>Next: Test &amp; activate</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div id="obStep3" class="opencc-hidden">
+                        <p class="fieldDescription" style="margin-top: 0;">
+                            Preview real OpenCC output for your chosen profile, then save and activate.
+                        </p>
+
+                        <div class="opencc-preview-box" id="obSummaryBox">--</div>
+
+                        <label class="inputLabel" for="obTestInput">Sample input</label>
+                        <textarea id="obTestInput" class="opencc-textarea"></textarea>
+
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="button" id="btnObRunTest" class="raised emby-button">
+                                <span>Preview conversion</span>
+                            </button>
+                        </div>
+
+                        <div id="obTestOutput" class="opencc-output" aria-live="polite">Loading preview...</div>
+
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="button" id="btnObBack3" class="raised emby-button">
+                                <span>Back</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnObFinish" class="raised button-submit emby-button">
+                                <span>Save &amp; enable</span>
+                            </button>
+                        </div>
+                        <div id="obFeedback" class="opencc-feedback" role="status" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <!-- Full configuration form -->
+                <div id="openccMainPanel">
+                    <form id="OpenCcConfigForm">
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkEnabled" type="checkbox" is="emby-checkbox" />
+                                <span>Enable on-the-fly virtual OpenCC subtitle tracks</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Adds a paired virtual converted track for every eligible source text subtitle without touching your media folders.
+                            </div>
+                        </div>
+
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="selProfile">Conversion profile</label>
+                            <select is="emby-select" id="selProfile" name="selProfile" class="emby-select-withcolor emby-select"></select>
+                            <div id="openccProfileDesc" class="fieldDescription">Choose your conversion direction and regional standard.</div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkConvertPunctuation" type="checkbox" is="emby-checkbox" />
+                                <span>Convert quotation marks and punctuation</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Converts quotes between Simplified curly quotes (“ ”) and Traditional corner brackets (「 」).
+                            </div>
+                        </div>
+
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="txtTargetLanguage">Virtual track language code</label>
+                            <input id="txtTargetLanguage" type="text" is="emby-input" placeholder="Auto (uses profile default)" />
+                            <div id="openccLangHint" class="fieldDescription">Leave blank to use the active profile's recommended BCP-47 language code.</div>
+                        </div>
+
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="txtVirtualTrackLabel">Virtual track label</label>
+                            <input id="txtVirtualTrackLabel" type="text" is="emby-input" placeholder="Auto (uses profile default)" />
+                            <div id="openccLabelHint" class="fieldDescription">Shown in the player subtitle picker. Leave blank to use the active profile's default label.</div>
+                        </div>
+
+                        <div class="opencc-actions" style="margin-top: 0; margin-bottom: 14px;">
+                            <button is="emby-button" type="button" id="btnResetProfileDefaults" class="raised emby-button">
+                                <span>Use profile default language &amp; label</span>
+                            </button>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkIncludeGeneric" type="checkbox" is="emby-checkbox" />
+                                <span>Include generic Chinese tracks (chi / zho / zh)</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Many MKV files label Chinese subtitles generically as "chi". Keep this enabled so they are eligible for conversion.
+                            </div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkDetectExternal" type="checkbox" is="emby-checkbox" />
+                                <span>Auto-detect script of external generic Chinese files</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Samples external .srt/.ass/.vtt files tagged generically as chi/zh and skips files already in the target script.
+                            </div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkSkipWhenTradExists" type="checkbox" is="emby-checkbox" />
+                                <span>Skip video if a track in the target script/region already exists</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Leave off if you want OpenCC available alongside existing tracks (for example, to compare or prefer a specific regional vocabulary).
+                            </div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkEnableDiskCache" type="checkbox" is="emby-checkbox" />
+                                <span>Cache converted subtitles under Jellyfin's cache directory</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Makes seeks and replays instant without writing anything inside your media folders.
+                            </div>
+                        </div>
+
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="submit" class="raised button-submit emby-button">
+                                <span>Save settings</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnClearCache" class="raised emby-button">
+                                <span>Clear converted cache</span>
+                            </button>
+                        </div>
+                        <div id="openccSaveFeedback" class="opencc-feedback" role="status" aria-live="polite"></div>
+                    </form>
+
+                    <div class="opencc-card" style="margin-top: 24px;">
+                        <h3 style="margin-top: 0;">Live conversion test</h3>
+                        <label class="inputLabel" for="txtTestInput">Sample text</label>
+                        <textarea id="txtTestInput" class="opencc-textarea"></textarea>
+                        <div class="opencc-actions">
+                            <button is="emby-button" type="button" id="btnTestConvert" class="raised button-submit emby-button">
+                                <span>Test conversion</span>
+                            </button>
+                            <button is="emby-button" type="button" id="btnLoadSample" class="raised emby-button">
+                                <span>Load profile sample</span>
+                            </button>
+                        </div>
+                        <div id="openccTestOutput" class="opencc-output" aria-live="polite">Tap "Test conversion" to preview output with the selected profile.</div>
+                    </div>
+                </div>
+
+                <div class="fieldDescription" style="margin-top: 16px; opacity: 0.8; line-height: 1.5;">
+                    Open-source notices: powered by OpenccNetLib (MIT), OpenCC dictionary data (Apache-2.0), and ZstdSharp (MIT). See <code>THIRD_PARTY_NOTICES.md</code> in the plugin package for full license texts.
+                </div>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            (function () {
+                const PLUGIN_ID = '8c4b6f3a-5d2e-4e91-a7b0-1f8c3d9e4a2b';
+                const page = document.querySelector('#OpenCcConfigPage');
+
+                let profiles = [];
+                let groups = [];
+                let currentConfig = null;
+                let obState = {
+                    step: 1,
+                    group: '',
+                    profile: 'S2T'
+                };
+
+                function getProfile(id) {
+                    return profiles.find(p => p.id === id) || profiles[0] || {
+                        id: 'S2T',
+                        code: 's2t',
+                        name: 'Standard Traditional (s2t)',
+                        group: 'Simplified → Traditional',
+                        description: 'Neutral OpenCC Traditional Chinese character conversion.',
+                        defaultTargetLanguage: 'zh-Hant',
+                        defaultTrackLabel: 'Traditional (OpenCC)',
+                        sampleInput: '欢迎使用字幕转换插件。'
+                    };
+                }
+
+                function setFeedback(text) {
+                    const el = page.querySelector('#openccSaveFeedback');
+                    if (el) {
+                        el.textContent = text;
+                    }
+                }
+
+                function populateProfileDropdown() {
+                    const sel = page.querySelector('#selProfile');
+                    sel.innerHTML = '';
+                    const seenGroups = [];
+                    profiles.forEach(p => {
+                        if (!seenGroups.includes(p.group)) {
+                            seenGroups.push(p.group);
+                        }
+                    });
+                    groups = seenGroups;
+
+                    groups.forEach(groupName => {
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = groupName;
+                        profiles.filter(p => p.group === groupName).forEach(p => {
+                            const opt = document.createElement('option');
+                            opt.value = p.id;
+                            opt.textContent = p.name;
+                            optgroup.appendChild(opt);
+                        });
+                        sel.appendChild(optgroup);
+                    });
+                }
+
+                function updateProfileHints(profileId) {
+                    const p = getProfile(profileId);
+                    page.querySelector('#openccProfileDesc').textContent = p.description;
+                    page.querySelector('#openccLangHint').textContent =
+                        'Leave blank to use the active profile default (' + p.defaultTargetLanguage + ').';
+                    page.querySelector('#openccLabelHint').textContent =
+                        'Leave blank to use the active profile default (' + p.defaultTrackLabel + ').';
+                }
+
+                async function loadStatus() {
+                    try {
+                        const url = ApiClient.getUrl('Plugins/OpenCC/status');
+                        const status = await ApiClient.getJSON(url);
+                        const virtualBadge = page.querySelector('#openccVirtualBadge');
+                        const profileBadge = page.querySelector('#openccProfileBadge');
+                        const cacheBadge = page.querySelector('#openccCacheBadge');
+
+                        virtualBadge.textContent = status.enabled ? 'Virtual tracks: Enabled' : 'Virtual tracks: Disabled';
+                        virtualBadge.className = 'opencc-badge ' + (status.enabled ? 'opencc-badge-ok' : 'opencc-badge-muted');
+                        profileBadge.textContent = 'Profile: ' + (status.profileName || status.profile || 'S2T');
+                        cacheBadge.textContent = 'Cache: ' + status.memoryCacheEntries + ' mem / ' + status.diskCacheEntries + ' disk';
+                    } catch (_) {
+                        page.querySelector('#openccProfileBadge').textContent = 'Status unavailable';
+                    }
+                }
+
+                async function runConvert(text, profileId, convertPunctuation) {
+                    return ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('Plugins/OpenCC/convert'),
+                        contentType: 'application/json',
+                        dataType: 'json',
+                        data: JSON.stringify({
+                            text: text,
+                            profile: profileId,
+                            convertPunctuation: !!convertPunctuation
+                        })
+                    });
+                }
+
+                // --- Onboarding Wizard Logic ---
+
+                function showOnboarding(show) {
+                    page.querySelector('#openccOnboardingPanel').classList.toggle('opencc-hidden', !show);
+                    page.querySelector('#openccMainPanel').classList.toggle('opencc-hidden', show);
+                }
+
+                function setObStep(step) {
+                    obState.step = step;
+                    [1, 2, 3].forEach(n => {
+                        page.querySelector('#obStep' + n).classList.toggle('opencc-hidden', n !== step);
+                        const pill = page.querySelector('#obPill' + n);
+                        pill.classList.remove('current', 'done');
+                        if (n === step) {
+                            pill.classList.add('current');
+                        } else if (n < step) {
+                            pill.classList.add('done');
+                        }
+                    });
+
+                    if (step === 2) {
+                        updateObTrackPreview();
+                    } else if (step === 3) {
+                        prepareObStep3();
+                    }
+                }
+
+                function renderObGroups() {
+                    const strip = page.querySelector('#obGroupStrip');
+                    strip.innerHTML = '';
+                    groups.forEach(g => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'opencc-chip' + (g === obState.group ? ' active' : '');
+                        btn.textContent = g;
+                        btn.setAttribute('role', 'tab');
+                        btn.setAttribute('aria-selected', g === obState.group ? 'true' : 'false');
+                        btn.addEventListener('click', function () {
+                            obState.group = g;
+                            const firstInGroup = profiles.find(p => p.group === g);
+                            if (firstInGroup) {
+                                obState.profile = firstInGroup.id;
+                            }
+                            renderObGroups();
+                            renderObProfiles();
+                        });
+                        strip.appendChild(btn);
+                    });
+                }
+
+                function renderObProfiles() {
+                    const list = page.querySelector('#obProfileList');
+                    list.innerHTML = '';
+                    profiles.filter(p => p.group === obState.group).forEach(p => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'opencc-profile-option' + (p.id === obState.profile ? ' selected' : '');
+                        btn.setAttribute('role', 'radio');
+                        btn.setAttribute('aria-checked', p.id === obState.profile ? 'true' : 'false');
+
+                        const titleRow = document.createElement('div');
+                        titleRow.className = 'opencc-profile-title';
+                        const nameSpan = document.createElement('span');
+                        nameSpan.textContent = p.name;
+                        const codeSpan = document.createElement('span');
+                        codeSpan.className = 'opencc-code-tag';
+                        codeSpan.textContent = p.code;
+                        titleRow.appendChild(nameSpan);
+                        titleRow.appendChild(codeSpan);
+
+                        const desc = document.createElement('div');
+                        desc.className = 'opencc-profile-desc';
+                        desc.textContent = p.description;
+
+                        btn.appendChild(titleRow);
+                        btn.appendChild(desc);
+                        btn.addEventListener('click', function () {
+                            obState.profile = p.id;
+                            renderObProfiles();
+                        });
+                        list.appendChild(btn);
+                    });
+                }
+
+                function updateObTrackPreview() {
+                    const p = getProfile(obState.profile);
+                    const customLabel = page.querySelector('#obTxtLabel').value.trim();
+                    const customLang = page.querySelector('#obTxtLang').value.trim();
+                    const effLabel = customLabel || p.defaultTrackLabel;
+                    const effLang = customLang || p.defaultTargetLanguage;
+                    page.querySelector('#obTxtLabel').placeholder = p.defaultTrackLabel;
+                    page.querySelector('#obTxtLang').placeholder = p.defaultTargetLanguage;
+                    page.querySelector('#obTrackPreview').textContent = effLabel + ' - ' + effLang + ' - External';
+                }
+
+                async function runObPreview() {
+                    const out = page.querySelector('#obTestOutput');
+                    out.textContent = 'Converting...';
+                    try {
+                        const res = await runConvert(
+                            page.querySelector('#obTestInput').value,
+                            obState.profile,
+                            page.querySelector('#obChkPunctuation').checked
+                        );
+                        out.textContent = res.converted || '';
+                    } catch (_) {
+                        out.textContent = 'Preview failed. Check that the plugin is active.';
+                    }
+                }
+
+                function prepareObStep3() {
+                    const p = getProfile(obState.profile);
+                    const effLabel = page.querySelector('#obTxtLabel').value.trim() || p.defaultTrackLabel;
+                    const effLang = page.querySelector('#obTxtLang').value.trim() || p.defaultTargetLanguage;
+                    page.querySelector('#obSummaryBox').textContent =
+                        'Profile: ' + p.name + '  |  Track: ' + effLabel + ' (' + effLang + ')';
+                    page.querySelector('#obTestInput').value = p.sampleInput || '';
+                    runObPreview();
+                }
+
+                function openOnboardingFromConfig(config) {
+                    const activeProfile = getProfile(config.Profile || 'S2T');
+                    obState.profile = activeProfile.id;
+                    obState.group = activeProfile.group;
+
+                    page.querySelector('#obChkPunctuation').checked = !!config.ConvertPunctuation;
+                    page.querySelector('#obTxtLabel').value = config.VirtualTrackLabel || '';
+                    page.querySelector('#obTxtLang').value = config.TargetLanguage || '';
+                    page.querySelector('#obChkIncludeGeneric').checked = config.IncludeGenericChineseTracks !== false;
+                    page.querySelector('#obChkDetectExternal').checked = config.DetectExternalFileScript !== false;
+                    page.querySelector('#obChkSkipTarget').checked = !!config.SkipWhenTraditionalExists;
+                    page.querySelector('#obFeedback').textContent = '';
+
+                    renderObGroups();
+                    renderObProfiles();
+                    setObStep(1);
+                    showOnboarding(true);
+                }
+
+                function syncFormFromConfig(config) {
+                    const profileId = config.Profile || 'S2T';
+                    page.querySelector('#chkEnabled').checked = config.Enabled !== false;
+                    page.querySelector('#selProfile').value = profileId;
+                    page.querySelector('#chkConvertPunctuation').checked = !!config.ConvertPunctuation;
+                    page.querySelector('#txtTargetLanguage').value = config.TargetLanguage || '';
+                    page.querySelector('#txtVirtualTrackLabel').value = config.VirtualTrackLabel || '';
+                    page.querySelector('#chkIncludeGeneric').checked = config.IncludeGenericChineseTracks !== false;
+                    page.querySelector('#chkDetectExternal').checked = config.DetectExternalFileScript !== false;
+                    page.querySelector('#chkSkipWhenTradExists').checked = !!config.SkipWhenTraditionalExists;
+                    page.querySelector('#chkEnableDiskCache').checked = config.EnableDiskCache !== false;
+
+                    updateProfileHints(profileId);
+                    const testInput = page.querySelector('#txtTestInput');
+                    if (!testInput.value.trim()) {
+                        testInput.value = getProfile(profileId).sampleInput || '';
+                    }
+                }
+
+                // --- Event Wiring ---
+
+                page.addEventListener('pageshow', async function () {
+                    Dashboard.showLoadingMsg();
+                    try {
+                        profiles = await ApiClient.getJSON(ApiClient.getUrl('Plugins/OpenCC/profiles'));
+                    } catch (_) {
+                        profiles = [getProfile('S2T')];
+                    }
+                    populateProfileDropdown();
+
+                    const config = await ApiClient.getPluginConfiguration(PLUGIN_ID);
+                    currentConfig = config;
+                    syncFormFromConfig(config);
+
+                    if (!config.OnboardingCompleted) {
+                        openOnboardingFromConfig(config);
+                    } else {
+                        showOnboarding(false);
+                    }
+
+                    Dashboard.hideLoadingMsg();
+                    loadStatus();
+                });
+
+                page.querySelector('#btnOpenOnboarding').addEventListener('click', function () {
+                    openOnboardingFromConfig(currentConfig || {});
+                });
+
+                page.querySelector('#btnSkipOnboarding').addEventListener('click', function () {
+                    showOnboarding(false);
+                });
+
+                page.querySelector('#btnObNext1').addEventListener('click', function () {
+                    setObStep(2);
+                });
+                page.querySelector('#btnObBack2').addEventListener('click', function () {
+                    setObStep(1);
+                });
+                page.querySelector('#btnObNext2').addEventListener('click', function () {
+                    setObStep(3);
+                });
+                page.querySelector('#btnObBack3').addEventListener('click', function () {
+                    setObStep(2);
+                });
+
+                page.querySelector('#obTxtLabel').addEventListener('input', updateObTrackPreview);
+                page.querySelector('#obTxtLang').addEventListener('input', updateObTrackPreview);
+                page.querySelector('#btnObRunTest').addEventListener('click', runObPreview);
+
+                page.querySelector('#btnObFinish').addEventListener('click', function () {
+                    const fb = page.querySelector('#obFeedback');
+                    fb.textContent = 'Saving...';
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(PLUGIN_ID).then(function (config) {
+                        config.Enabled = true;
+                        config.OnboardingCompleted = true;
+                        config.Profile = obState.profile;
+                        config.ConvertPunctuation = page.querySelector('#obChkPunctuation').checked;
+                        config.TargetLanguage = page.querySelector('#obTxtLang').value.trim();
+                        config.VirtualTrackLabel = page.querySelector('#obTxtLabel').value.trim();
+                        config.IncludeGenericChineseTracks = page.querySelector('#obChkIncludeGeneric').checked;
+                        config.DetectExternalFileScript = page.querySelector('#obChkDetectExternal').checked;
+                        config.SkipWhenTraditionalExists = page.querySelector('#obChkSkipTarget').checked;
+
+                        ApiClient.updatePluginConfiguration(PLUGIN_ID, config).then(function (result) {
+                            currentConfig = config;
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                            syncFormFromConfig(config);
+                            page.querySelector('#txtTestInput').value = getProfile(config.Profile).sampleInput || '';
+                            showOnboarding(false);
+                            setFeedback('Setup complete. Virtual tracks are active.');
+                            loadStatus();
+                        });
+                    });
+                });
+
+                page.querySelector('#selProfile').addEventListener('change', function () {
+                    const id = page.querySelector('#selProfile').value;
+                    updateProfileHints(id);
+                });
+
+                page.querySelector('#btnResetProfileDefaults').addEventListener('click', function () {
+                    page.querySelector('#txtTargetLanguage').value = '';
+                    page.querySelector('#txtVirtualTrackLabel').value = '';
+                    setFeedback('Cleared custom overrides; active profile defaults will be used after saving.');
+                });
+
+                page.querySelector('#OpenCcConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(PLUGIN_ID).then(function (config) {
+                        config.Enabled = page.querySelector('#chkEnabled').checked;
+                        config.OnboardingCompleted = true;
+                        config.Profile = page.querySelector('#selProfile').value;
+                        config.ConvertPunctuation = page.querySelector('#chkConvertPunctuation').checked;
+                        config.TargetLanguage = page.querySelector('#txtTargetLanguage').value.trim();
+                        config.VirtualTrackLabel = page.querySelector('#txtVirtualTrackLabel').value.trim();
+                        config.IncludeGenericChineseTracks = page.querySelector('#chkIncludeGeneric').checked;
+                        config.DetectExternalFileScript = page.querySelector('#chkDetectExternal').checked;
+                        config.SkipWhenTraditionalExists = page.querySelector('#chkSkipWhenTradExists').checked;
+                        config.EnableDiskCache = page.querySelector('#chkEnableDiskCache').checked;
+
+                        ApiClient.updatePluginConfiguration(PLUGIN_ID, config).then(function (result) {
+                            currentConfig = config;
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                            setFeedback('Settings saved.');
+                            loadStatus();
+                        });
+                    });
+                    return false;
+                });
+
+                page.querySelector('#btnClearCache').addEventListener('click', async function () {
+                    setFeedback('Clearing cache...');
+                    try {
+                        const res = await ApiClient.ajax({
+                            type: 'POST',
+                            url: ApiClient.getUrl('Plugins/OpenCC/cache/clear'),
+                            dataType: 'json'
+                        });
+                        setFeedback('Cleared ' + (res.cleared || 0) + ' cached entries.');
+                        loadStatus();
+                    } catch (_) {
+                        setFeedback('Could not clear cache. Try again.');
+                    }
+                });
+
+                page.querySelector('#btnLoadSample').addEventListener('click', function () {
+                    const p = getProfile(page.querySelector('#selProfile').value);
+                    page.querySelector('#txtTestInput').value = p.sampleInput || '';
+                    page.querySelector('#openccTestOutput').textContent = 'Sample loaded. Tap "Test conversion" to preview.';
+                });
+
+                page.querySelector('#btnTestConvert').addEventListener('click', async function () {
+                    const out = page.querySelector('#openccTestOutput');
+                    out.textContent = 'Converting...';
+                    try {
+                        const res = await runConvert(
+                            page.querySelector('#txtTestInput').value,
+                            page.querySelector('#selProfile').value,
+                            page.querySelector('#chkConvertPunctuation').checked
+                        );
+                        out.textContent = res.converted || '';
+                    } catch (_) {
+                        out.textContent = 'Conversion test failed. Check that the plugin is active.';
+                    }
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

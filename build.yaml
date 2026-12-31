@@ -1,0 +1,21 @@
+name: "OpenCC Subtitle Converter"
+guid: "8c4b6f3a-5d2e-4e91-a7b0-1f8c3d9e4a2b"
+version: "1.1.0.0"
+targetAbi: "12.1.0.0"
+framework: "net10.0"
+owner: "kneadloaf"
+overview: "Converts Chinese and CJK text subtitles on the fly via virtual subtitle tracks across all Jellyfin clients using OpenCC."
+description: >
+  Exposes virtual on-the-fly OpenCC converted subtitle tracks inside every Jellyfin player's built-in
+  subtitle picker—supporting Simplified ↔ Traditional (Standard, Taiwan, Hong Kong), cross-region
+  Traditional variants, and Chinese ↔ Japanese Kanji—without writing extra subtitle files into media folders.
+category: "Subtitles"
+artifacts:
+  - "Jellyfin.Plugin.OpenCC.dll"
+  - "OpenccNetLib.dll"
+  - "ZstdSharp.dll"
+  - "THIRD_PARTY_NOTICES.md"
+changelog: >
+  De-localise defaults (neutral s2t), add 20 bidirectional and regional OpenCC profiles,
+  direction-aware track detection, cleaner virtual track titles, explicit MVC filter ordering,
+  and a 3-step Dashboard onboarding guide.
