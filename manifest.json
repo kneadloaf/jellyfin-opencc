@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "8c4b6f3a-5d2e-4e91-a7b0-1f8c3d9e4a2b",
+    "name": "OpenCC Subtitle Converter",
+    "description": "Exposes virtual on-the-fly OpenCC converted subtitle tracks inside every Jellyfin player's built-in subtitle picker across Simplified, Traditional (Standard, Taiwan, Hong Kong), regional variants, and Japanese Kanji without writing files into media folders.",
+    "overview": "Converts Chinese and CJK text subtitles on the fly via virtual subtitle tracks across all Jellyfin clients using OpenCC.",
+    "owner": "kneadloaf",
+    "category": "Subtitles",
+    "versions": [
+      {
+        "version": "1.1.0.0",
+        "changelog": "Release 1.1.0.0. See GitHub Release v1.1.0.0 for full notes.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/kneadloaf/jellyfin-opencc/releases/download/v1.1.0.0/jellyfin-opencc_1.1.0.0.zip",
+        "checksum": "0156d05121adc3d2fa49f3ed99f26c69",
+        "timestamp": "2026-12-31T06:41:16Z"
+      }
+    ]
+  }
+]
